@@ -331,7 +331,12 @@ pub fn dds_image_format(dds: &Dds) -> Result<ImageFormat, DdsFormatInfo> {
         .ok_or(DdsFormatInfo { dxgi, d3d, fourcc })
 }
 
-fn image_format_from_dxgi(format: DxgiFormat) -> Option<ImageFormat> {
+/// Convert a typed DXGI format to its corresponding [`ImageFormat`].
+///
+/// Returns `None` for typeless DXGI formats and for formats not represented by
+/// [`ImageFormat`]. Typeless formats are not mapped because they need a typed
+/// interpretation.
+pub fn image_format_from_dxgi(format: DxgiFormat) -> Option<ImageFormat> {
     match format {
         DxgiFormat::R8_UNorm => Some(ImageFormat::R8Unorm),
         DxgiFormat::R8_SNorm => Some(ImageFormat::R8Snorm),
@@ -461,7 +466,11 @@ fn d3d_from_image_format(value: ImageFormat) -> Option<D3DFormat> {
     }
 }
 
-fn dxgi_from_image_format(value: ImageFormat) -> Option<DxgiFormat> {
+/// Convert an [`ImageFormat`] to its corresponding DXGI format.
+///
+/// Returns `None` when the image format has no DXGI representation, such as
+/// [`ImageFormat::Bgr8Unorm`].
+pub fn dxgi_from_image_format(value: ImageFormat) -> Option<DxgiFormat> {
     match value {
         ImageFormat::BC1RgbaUnorm => Some(DxgiFormat::BC1_UNorm),
         ImageFormat::BC1RgbaUnormSrgb => Some(DxgiFormat::BC1_UNorm_sRGB),
@@ -510,6 +519,25 @@ mod tests {
     use super::*;
 
     use strum::IntoEnumIterator;
+
+    #[test]
+    fn public_dxgi_image_format_mappings_roundtrip() {
+        for image_format in ImageFormat::iter() {
+            if let Some(dxgi_format) = crate::dxgi_from_image_format(image_format) {
+                assert_eq!(
+                    crate::image_format_from_dxgi(dxgi_format),
+                    Some(image_format)
+                );
+            }
+        }
+
+        assert_eq!(crate::dxgi_from_image_format(ImageFormat::Bgr8Unorm), None);
+        assert_eq!(crate::image_format_from_dxgi(DxgiFormat::Unknown), None);
+        assert_eq!(
+            crate::image_format_from_dxgi(DxgiFormat::BC1_Typeless),
+            None
+        );
+    }
 
     #[test]
     fn dds_to_from_surface() {
