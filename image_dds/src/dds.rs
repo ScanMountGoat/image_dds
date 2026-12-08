@@ -318,7 +318,7 @@ pub struct DdsFormatInfo {
     pub fourcc: Option<FourCC>,
 }
 
-/// Returns the format of `dds` or `None` if the format is unrecognized.
+/// Returns the format of `dds` or format field values if the format is unrecognized.
 pub fn dds_image_format(dds: &Dds) -> Result<ImageFormat, DdsFormatInfo> {
     // The format can be DXGI, D3D, or specified in the FOURCC.
     let dxgi = dds.get_dxgi_format();
